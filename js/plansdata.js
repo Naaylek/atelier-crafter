@@ -149,6 +149,7 @@ export function defaultPlans(van) {
     rev: 1,
     title: "Éclairage & prises",
     note: "Repris du croquis à main levée du 16/12/2026 : positions approximatives, hauteurs à définir avec Van Life School.",
+    layout: null,   // id de l'aménagement du Van 3D utilisé ; null = l'aménagement actif
     mesures: emptyMesures(),
     groups: DEFAULT_GROUPS(),
     objects,
@@ -163,6 +164,7 @@ export function ensurePlans(s) {
   if (!Array.isArray(P.groups)) P.groups = [];
   if (typeof P.title !== "string") P.title = "Plan";
   if (typeof P.note !== "string") P.note = "";
+  if (!("layout" in P)) P.layout = null;
   const def = emptyMesures();
   if (!P.mesures || typeof P.mesures !== "object") P.mesures = def;
   Object.keys(def).forEach(k => { if (!(k in P.mesures)) P.mesures[k] = def[k]; });

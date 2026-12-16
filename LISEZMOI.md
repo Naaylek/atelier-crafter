@@ -232,10 +232,19 @@ Choix faits pour que ça reste lisible :
   suit le profil (largeur au sol, à 1 m et au plafond). Les hauteurs restent
   mesurées à la verticale depuis le plancher.
 
-### Meubles en grisé
+### Aménagement de base et meubles en grisé
 
-Le bouton 🪑 affiche ou masque les meubles de l'aménagement actif du Van 3D,
-en projection grise sur chaque vue (les objets du toit sont ignorés, les objets « Fenêtre » deviennent les fenêtres du plan).
+Sous le titre du plan, la liste **Aménagement** choisit sur quel aménagement
+enregistré du Van 3D le plan se base (« Crafter V3 », « v6 »…). Par défaut :
+l'aménagement actif du Van 3D, quel qu'il soit. Le choix est gardé avec le
+plan (synchro, export JSON), il s'annule avec ⌘Z, et il ne change pas
+l'aménagement affiché dans le Van 3D. Si l'aménagement choisi est supprimé, le
+plan revient à l'aménagement actif et le panneau le signale. L'en-tête des
+exports indique l'aménagement utilisé quand les meubles sont affichés.
+
+Le bouton 🪑 affiche ou masque les meubles de cet aménagement, en projection
+grise sur chaque vue (les objets du toit sont ignorés, les objets « Fenêtre »
+deviennent les fenêtres du plan).
 Dans les vues de paroi, seuls les meubles de la moitié du van côté paroi sont
 dessinés : sinon la cuisine de l'avant et le lit de l'arrière se
 superposeraient sur la même paroi.
@@ -282,10 +291,10 @@ avec sa source :
   sol. Les relevés sont dans `GLB` (js/plansdata.js).
 - **Fenêtres** 457 × 382 mm (devis Van Life School : 1 latérale à gauche, 2 sur
   les portes arrière) : position le long de la paroi et hauteur reprises des
-  objets « Fenêtre » de l'aménagement actif. Sans objet « Fenêtre », la
+  objets « Fenêtre » de l'aménagement de base. Sans objet « Fenêtre », la
   fenêtre n'est pas dessinée (on peut la placer à la main dans le panneau).
 - **Lanterneau** : l'objet « Lanterneau » posé sur le toit dans l'aménagement
-  actif (400 × 400 mm), dessiné en vue de dessus et au plafond. Il se déplace
+  de base (400 × 400 mm), dessiné en vue de dessus et au plafond. Il se déplace
   dans le Van 3D.
 
 Une valeur saisie dans le panneau remplace la valeur automatique (étiquette

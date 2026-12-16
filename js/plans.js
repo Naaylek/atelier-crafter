@@ -86,12 +86,15 @@ const byId = id => objs().find(o => o.id === id);
 const van = () => state.van;
 const mes = () => resolveMes(van(), P().mesures, layoutAuto());
 
-// Indices tirés de l'aménagement actif du Van 3D : fenêtres (position le long de
-// la paroi et hauteur) et lanterneau(x) posés sur le toit.
+// Indices tirés de l'aménagement du Van 3D choisi pour ce plan (P().layout, ou
+// l'aménagement actif du Van 3D si aucun choix ou s'il a été supprimé) : meubles
+// en grisé, fenêtres (position le long de la paroi et hauteur) et lanterneau(x).
 const isWin = it => /fen[eê]tre/i.test(it.name || "") && it.place !== "roof";
 function activeLayout() {
-  return state.layouts && (state.layouts[state.activeLayout] || state.layouts[0]);
+  const Ls = state.layouts || [], id = P().layout;
+  return (id && Ls.find(l => l.id === id)) || Ls[state.activeLayout] || Ls[0];
 }
+const layoutName = l => (l && (l.label || l.name)) || "sans nom";
 function layoutAuto() {
   const lay = activeLayout(), out = { win: [], lant: [] };
   if (!lay || !Array.isArray(lay.items)) return out;
@@ -108,7 +111,7 @@ function layoutAuto() {
       if (L - Z < Math.min(X, W - X)) back.push({ c: X, y: Y }); else lat.push({ c: Z, y: Y });
     }
   });
-  const r10 = v => Math.round(v / 10) * 10, src = "aménagement du Van 3D";
+  const r10 = v => Math.round(v / 10) * 10, src = "aménagement de base";
   // devis Van Life School : 1 fenêtre latérale, côté gauche ; 2 sur les portes arrière
   if (lat[0]) out.win[0] = { s: "left", c: r10(lat[0].c), y: r10(lat[0].y), src };
   back.sort((a, b) => a.c - b.c).slice(0, 2).forEach((w, i) => { out.win[i + 1] = { s: "back", c: r10(w.c), y: r10(w.y), src }; });
@@ -1081,6 +1084,18 @@ const AX = {
 const SIZE_LBL = s => (s === "floor" || s === "ceiling") ? ["En travers", "Dans la longueur"] : ["Largeur", "Hauteur"];
 const nIn = (id, val, extra = "") => `<input type="number" id="${id}" value="${val === null || val === undefined || val === "" ? "" : rnd(val)}" step="10" ${extra}>`;
 
+// Choix de l'aménagement du Van 3D sur lequel le plan se base
+function layoutRow() {
+  const Ls = state.layouts || [], id = P().layout;
+  const act = Ls[state.activeLayout] || Ls[0];
+  const lost = id && !Ls.some(l => l.id === id);
+  const opts = [`<option value="" ${!id || lost ? "selected" : ""}>Actif du Van 3D (${esc(layoutName(act))})</option>`]
+    .concat(Ls.map(l => `<option value="${esc(l.id)}" ${l.id === id ? "selected" : ""}>${esc(layoutName(l))}</option>`));
+  return `<div class="row"><label title="Meubles en grisé, fenêtres et lanterneau viennent de cet aménagement">Aménagement</label>
+    <select id="pl-layout" style="flex:1;min-width:0">${opts.join("")}</select></div>
+    ${lost ? `<p class="muted" style="font-size:11px">L'aménagement choisi a été supprimé du Van 3D : l'aménagement actif est utilisé.</p>` : ""}`;
+}
+
 function renderSide() {
   if (!sideEl) return;
   const o = selId && byId(selId);
@@ -1089,6 +1104,7 @@ function renderSide() {
     <h3>📐 Plans</h3>
     <div class="props" style="border:none;margin:0;padding:0">
       <div class="row"><label>Titre</label><input type="text" id="pl-title" value="${esc(P().title)}" style="flex:1"></div>
+      ${layoutRow()}
     </div>
     <p class="pl-desc">${esc(VIEWS[view].desc)}.</p>
     ${o ? propsHTML(o, M) : `<p class="muted pl-tip">Choisis un symbole dans la barre au-dessus du plan, puis clique sur le plan.
@@ -1199,11 +1215,11 @@ function mesHTML(M) {
       <span class="pl-ax">hauteur du centre</span>${nIn("pw-y" + i, w.y, `placeholder="${r ? r.y : ""}" data-wy="${i}" step="5"`)} ${reset(set, `data-w0="${i}"`)}</div>`;
   }).join("");
   const lant = M.lant.length
-    ? M.lant.map(t => `<div class="row"><label>${esc(t.name || "Lanterneau")} ${t.w} × ${t.l}</label><span class="pl-ax">centre à ${fmt(t.x)} de la paroi G et ${fmt(t.z)} de la cloison (aménagement du Van 3D)</span></div>`).join("")
-    : `<div class="row"><span class="pl-ax">Aucun lanterneau dans l'aménagement actif du Van 3D.</span></div>`;
+    ? M.lant.map(t => `<div class="row"><label>${esc(t.name || "Lanterneau")} ${t.w} × ${t.l}</label><span class="pl-ax">centre à ${fmt(t.x)} de la paroi G et ${fmt(t.z)} de la cloison (aménagement de base)</span></div>`).join("")
+    : `<div class="row"><span class="pl-ax">Aucun lanterneau dans l'aménagement de base.</span></div>`;
   return `<fieldset><legend>📏 Dimensions du van</legend>
     <p class="muted" style="font-size:11px;margin-bottom:6px">Le caisson (longueur, largeur, hauteur, passages de roues) vient du Van 3D, « Caisson & carrosserie ».
-    Les ouvertures et le profil des parois sont relevés sur le modèle 3D de la carrosserie ; fenêtres et lanterneau viennent de l'aménagement actif.
+    Les ouvertures et le profil des parois sont relevés sur le modèle 3D de la carrosserie ; fenêtres et lanterneau viennent de l'aménagement de base (choisi sous le titre).
     Une valeur saisie ici remplace la valeur automatique (↺ pour y revenir).</p>
     <div class="props" style="border:none;margin:0;padding:0">
     ${MES_FIELDS.map(([k, l]) => `<div class="row"><label>${esc(l)}</label>${nIn("pm-" + k, raw[k], `placeholder="${d[k]}" data-mk="${k}" step="5"`)} mm ${tag(M.set.has(k), MES_SRC[k])}
@@ -1217,6 +1233,10 @@ function bindSide(o) {
   const $ = s => sideEl.querySelector(s);
   const $$ = s => sideEl.querySelectorAll(s);
   $("#pl-title").onchange = e => { P().title = e.target.value; save("plans", "Plan : titre"); };
+  $("#pl-layout").onchange = e => {
+    P().layout = e.target.value || null;
+    save("plans", "Plan : aménagement de base"); renderSide(); draw();
+  };
   $$("[data-sel]").forEach(el => el.onclick = () => {
     const x = byId(el.dataset.sel);
     if (!x) return;
@@ -1408,7 +1428,7 @@ function buildPage(v) {
     <rect width="${pw}" height="${ph}" fill="#fff"/>
     <rect x="${MARGIN - 3}" y="${MARGIN - 3}" width="${pw - 2 * MARGIN + 6}" height="${ph - 2 * MARGIN + 6}" fill="none" stroke="#b7ac9c" stroke-width=".3"/>
     <text x="${MARGIN}" y="${MARGIN + 5}" font-size="5.2" font-weight="700" font-family="${FONT}" fill="${INK}">${esc(P().title || "Plan")} · ${esc(VIEWS[v].label)}</text>
-    <text x="${MARGIN}" y="${MARGIN + 9.5}" font-size="2.9" font-family="${FONT}" fill="#6b6252">VW Crafter 35 L2H1 · ${esc(VIEWS[v].desc)}</text>
+    <text x="${MARGIN}" y="${MARGIN + 9.5}" font-size="2.9" font-family="${FONT}" fill="#6b6252">VW Crafter 35 L2H1 · ${esc(VIEWS[v].desc)}${prefs.furn ? ` · meubles : ${esc(layoutName(activeLayout()))}` : ""}</text>
     <text x="${MARGIN}" y="${MARGIN + 13.3}" font-size="2.6" font-family="${FONT}" fill="#8a8175">Cotes en mm · hauteurs depuis le plancher · positions au centre des symboles</text>
     <text x="${pw - MARGIN}" y="${MARGIN + 5}" font-size="3.4" font-family="${FONT}" fill="${INK}" text-anchor="end">Échelle 1:${N} · ${expo.fmt} · ${date}</text>
     <g font-family="${FONT}" font-size="2.6" fill="${INK}">
