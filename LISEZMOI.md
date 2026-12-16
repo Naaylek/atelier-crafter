@@ -228,7 +228,9 @@ Choix faits pour que ça reste lisible :
 - **En vue de dessus**, une prise, un USB ou un interrupteur s'accroche tout
   seul à la **paroi la plus proche** du clic, à une hauteur d'usage (300 mm
   pour les prises, 1 100 mm pour les interrupteurs, 400 mm pour une lumière de
-  soute) ; une lumière va au plafond. Dans une vue de paroi, tout se pose sur
+  soute) ; une lumière va au plafond. En le glissant en vue de dessus (ou
+  au plafond), il passe d'une paroi à l'autre : il se recolle à la paroi la
+  plus proche, en gardant sa hauteur. Dans une vue de paroi, tout se pose sur
   cette paroi.
 - **Les parois rentrent vers le haut** : un objet posé sur une paroi latérale
   suit le profil (largeur au sol, à 1 m et au plafond). Les hauteurs restent

@@ -942,6 +942,16 @@ function moveObj(o, orig, du, dv, snapIt) {
   const p0 = pos(orig, M), c0 = toV(m, p0);
   let t = { u: c0.u + du, v: c0.v + dv };
   if (snapIt) t = snapPoint(t, o.id);
+  // vue de dessus / plafond : un symbole de paroi passe sur la paroi la plus
+  // proche de l'endroit où on le glisse (comme à la pose), à la même hauteur
+  if (SYM[orig.t] && (view === "top" || view === "ceiling") && ["left", "right", "back", "front"].includes(orig.s)) {
+    const { L, W } = van(), q = fromV(m, t.u, t.v, p0);
+    const d = { left: q.x, right: W - q.x, back: L - q.z, front: q.z };
+    const s = Object.keys(d).reduce((b, k) => (d[k] < d[b] ? k : b), orig.s);
+    o.s = s;
+    setP(o, normP(s, { ...q, y: p0.y }, M, orig.t));
+    return;
+  }
   const p = normP(orig.s, fromV(m, t.u, t.v, p0), M, orig.t);
   setP(o, p);
   if (TWO_PT.has(o.t)) {
