@@ -1,5 +1,6 @@
 // Store central : état + persistance localStorage + export/import + historique undo/redo.
 import { VAN, DEFAULT_TASKS, DEFAULT_BUDGET, DEFAULT_ELEC, DEFAULT_EAU, VS3D_LAYOUTS, PHASES, BUDGET_CATS, DATA_REV } from "./data.js";
+import { defaultPlans, ensurePlans } from "./plansdata.js";
 
 const KEY = "atelier-crafter-v1";
 let _uid = Date.now() % 100000;
@@ -24,10 +25,11 @@ function freshState() {
     measures: [],
   }));
   layouts.push({ id: "layout-custom", label: "Mon plan définitif", items: [], measures: [] });
+  const van = { ...VAN, shell: { ...SHELL_DEFAULT } };
   return {
     version: 1,
     rev: DATA_REV,
-    van: { ...VAN, shell: { ...SHELL_DEFAULT } },
+    van,
     planning: { phases: PHASES.slice(), tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)) },
     budget: { max: 5000, cats: BUDGET_CATS.slice(), items: JSON.parse(JSON.stringify(DEFAULT_BUDGET)) },
     elec: JSON.parse(JSON.stringify(DEFAULT_ELEC)),
@@ -36,6 +38,7 @@ function freshState() {
     customLib: [],
     layouts,
     activeLayout: 0,
+    plans: defaultPlans(van),
   };
 }
 
@@ -55,6 +58,8 @@ function migrate(s) {
   if (!(s.rev >= 6)) migrateRev6(s);
   if (!(s.rev >= 7)) migrateRev7(s);
   if (!(s.rev >= 8)) migrateRev8(s);
+  // onglet 📐 Plans : une sauvegarde qui n'en a pas reçoit le premier plan (croquis)
+  ensurePlans(s);
   return s;
 }
 
@@ -432,7 +437,7 @@ export function jumpTo(i) { applySnapshot(i); toast("🕘 Retour à : " + histor
 // ---------------- sauvegarde ----------------
 const LABELS = {
   planning: "Planning modifié", budget: "Budget modifié", elec: "Schéma élec modifié",
-  eau: "Circuit d'eau modifié", van: "Aménagement 3D modifié", notes: "Notes modifiées", "": "Modification",
+  eau: "Circuit d'eau modifié", van: "Aménagement 3D modifié", plans: "Plan modifié", notes: "Notes modifiées", "": "Modification",
 };
 
 let saveTimer = null;

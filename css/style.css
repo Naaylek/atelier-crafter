@@ -32,6 +32,7 @@ body {
   background: transparent; color: #d8d0c2; border: 1px solid transparent;
   padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px;
 }
+#tabs button { padding: 6px 10px; } /* 7 onglets sur une ligne dès ~1450 px */
 #tabs button:hover { background: #3d362d; }
 #tabs button.active { background: var(--accent); color: #fff; }
 #topactions button { border-color: #574e41; }
@@ -68,7 +69,7 @@ body {
 main { flex: 1; overflow: auto; }
 .tab { display: none; padding: 18px; max-width: 1500px; margin: 0 auto; }
 .tab.active { display: block; }
-#tab-van.active, #tab-elec.active, #tab-eau.active { max-width: none; height: calc(100vh - 52px); padding: 0; display: flex; flex-direction: column; }
+#tab-van.active, #tab-elec.active, #tab-eau.active, #tab-plans.active { max-width: none; height: calc(100vh - 52px); padding: 0; display: flex; flex-direction: column; }
 
 h2 { font-size: 20px; margin-bottom: 12px; }
 h3 { font-size: 15px; margin: 14px 0 8px; }
@@ -231,6 +232,61 @@ fieldset.sel-props > legend { color: var(--accent); font-weight: 700; }
 fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
 legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
 
+
+/* ---------- plans cotés (onglet 📐 Plans) ---------- */
+#pl-bar {
+  position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 5;
+  display: flex; flex-direction: column; gap: 4px; align-items: center; max-width: calc(100% - 16px);
+}
+.pl-row {
+  display: flex; gap: 2px; background: rgba(255,255,255,.94); padding: 4px 5px; border-radius: 10px;
+  border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(0,0,0,.08); flex-wrap: wrap; justify-content: center;
+}
+.pl-row button { border: none; background: transparent; padding: 4px 9px; border-radius: 6px; cursor: pointer; font-size: 12.5px;
+  min-width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); }
+.pl-row button:hover { background: #f3ede3; }
+.pl-row button.active { background: var(--accent); color: #fff; }
+.pl-row button.active svg * { stroke: #fff; }
+.pl-row button.active svg circle[fill="#fff"] { fill: var(--accent); }
+.pl-row button[data-pref] { opacity: .45; }
+.pl-row button[data-pref].on, .pl-row button[data-pref="fit"] { opacity: 1; }
+.pl-row button[data-pref].on { background: #fdf3ea; }
+/* l'onglet suit la hauteur réelle de la barre du haut, même si elle passe sur 2 lignes */
+#tab-plans.active { height: 100% !important; }
+.pl-sep { width: 1px; background: var(--line); margin: 3px 4px; }
+#pl-svg { touch-action: none; }
+#pl-svg.placing { cursor: crosshair; }
+#pl-hint {
+  position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 20px);
+  font-size: 11.5px; color: #6b6252; background: rgba(255,255,255,.9); padding: 3px 12px; border-radius: 12px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+}
+#pl-legend {
+  position: absolute; right: 10px; bottom: 40px; width: 270px; max-height: 55%; overflow-y: auto;
+  background: rgba(255,255,255,.96); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
+  box-shadow: 0 4px 16px rgba(0,0,0,.1); font-size: 12px;
+}
+#pl-legend[hidden] { display: none; }
+.pl-leg-h { font-weight: 700; margin-bottom: 4px; }
+.pl-leg-s { margin: 6px 0 2px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
+.pl-leg-s.warn { text-transform: none; letter-spacing: 0; color: #b5651d; font-size: 11.5px; }
+.pl-leg-i { display: flex; align-items: center; gap: 6px; line-height: 1.6; }
+.pl-sw { display: inline-block; width: 14px; height: 10px; border-radius: 3px; flex: none; }
+.pl-desc { font-size: 11.5px; color: var(--muted); margin: 6px 0 10px; }
+.pl-tip { font-size: 12px; margin-bottom: 10px; }
+.pl-info { font-size: 11px; color: var(--muted); margin: -2px 0 6px; }
+.pl-ax { font-size: 10.5px; color: var(--muted); }
+.pl-unk { display: inline-block; font-size: 10px; font-weight: 600; color: #b5651d; background: #fdf0e2; border-radius: 10px; padding: 0 6px; }
+.pl-ok { color: var(--ok); font-size: 12px; }
+.pl-checks { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.pl-checks label { min-width: 0; color: var(--ink); font-size: 12px; }
+.pl-grp { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; }
+.pl-grp .btn { padding: 2px 6px; }
+.pl-objlist { max-height: 260px; overflow-y: auto; }
+.pl-objlist .item-row { padding: 2px 6px; font-size: 12px; }
+.pl-win { border-top: 1px dashed var(--line); padding-top: 5px; }
+.pl-win label { min-width: 100%; }
+
 @media print {
   #topbar, .editor-side, #van-side, .toolrow { display: none !important; }
   .b-move, .grp-act, .cat-swatch { display: none !important; }
@@ -267,7 +323,7 @@ legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
   #topactions #btn-import::after { content: "📂"; font-size: 15px; }
 
   .tab { padding: 12px 10px; }
-  #tab-van.active, #tab-elec.active, #tab-eau.active { height: calc(100vh - 96px); }
+  #tab-van.active, #tab-elec.active, #tab-eau.active, #tab-plans.active { height: calc(100vh - 96px); }
   h2 { font-size: 17px; }
 
   /* ---------- panneaux latéraux en tiroir ---------- */
@@ -304,6 +360,14 @@ legend { font-size: 12px; color: var(--muted); padding: 0 4px; }
   #van-views::-webkit-scrollbar { display: none; }
   #van-views button { white-space: nowrap; padding: 7px 9px; font-size: 12px; }
   #van-hint { display: none; }                  /* raccourcis clavier : sans objet au doigt */
+
+  /* ---------- plans cotés ---------- */
+  #pl-bar { top: 6px; left: 6px; right: 6px; transform: none; max-width: none; align-items: stretch; }
+  .pl-row { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .pl-row::-webkit-scrollbar { display: none; }
+  .pl-row button { flex: none; white-space: nowrap; height: 34px; min-width: 34px; }
+  #pl-hint { bottom: 54px; white-space: normal; text-align: center; }
+  #pl-legend { right: 6px; left: auto; bottom: 56px; width: 230px; }
 
   /* ---------- schémas élec / eau ---------- */
   .editor-canvas svg { touch-action: none; }

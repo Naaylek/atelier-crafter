@@ -492,7 +492,8 @@ function placeMesh(mesh, it) {
 
 function meshOf(id) { return furnGroup.children.find(m => m.userData.itemId === id); }
 
-function itemAABB(it) {
+// exportée : l'onglet 📐 Plans projette les meubles en grisé sur ses vues
+export function itemAABB(it) {
   // boîte englobante exacte quelle que soit la rotation (les 8 coins tournés)
   const d2r = THREE.MathUtils.degToRad;
   const e = new THREE.Euler(d2r(it.rotX || 0), d2r(it.rot || 0), d2r(it.rotZ || 0));

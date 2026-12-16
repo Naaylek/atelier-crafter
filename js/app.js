@@ -8,9 +8,10 @@ import * as budget from "./budget.js";
 import * as elec from "./elec.js";
 import * as eau from "./eau.js";
 import * as van3d from "./van3d.js";
+import * as plans from "./plans.js";
 import { esc } from "./planning.js";
 
-const MODULES = { dash, planning, budget, elec, eau, van: van3d };
+const MODULES = { dash, planning, budget, elec, eau, van: van3d, plans };
 let currentTab = "dash";
 
 function show(tab) {
