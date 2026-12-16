@@ -231,6 +231,12 @@ Choix faits pour que ça reste lisible :
 - **Les parois rentrent vers le haut** : un objet posé sur une paroi latérale
   suit le profil (largeur au sol, à 1 m et au plafond). Les hauteurs restent
   mesurées à la verticale depuis le plancher.
+- **Notes en marge** : texte, formes, flèches, traits, cotes et zones peuvent
+  sortir du dessin du van et se poser dans les marges (large marge sur les
+  côtés à l'écran, jusqu'à 4 m autour). Les symboles (lumières, prises,
+  interrupteurs) restent dans le van, sur leur paroi. À l'export, la page
+  s'agrandit pour garder les notes en marge ; si elles sont trop loin pour
+  tenir à l'échelle demandée, l'appli passe à l'échelle suivante et le dit.
 
 ### Aménagement de base et meubles en grisé
 

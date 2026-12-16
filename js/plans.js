@@ -64,7 +64,8 @@ const VIEW_ORDER = ["top", "left", "right", "back", "front", "ceiling"];
 
 const FONT = "Helvetica, Arial, sans-serif";
 const SW = 6;   // épaisseur de trait des objets, en mm réels (0,3 mm imprimé au 1:20)
-const PAD = 440;       // marge autour du caisson à l'écran (cotes, libellés), mm réels
+const PAD = [900, 450]; // marge autour du caisson à l'écran, [côtés, haut/bas], mm réels :
+                        // large sur les côtés pour y écrire des notes
 const PAD_PRINT = 380; // la même, resserrée pour l'impression
 
 // ------------------------------------------------------------------ état local
@@ -154,20 +155,44 @@ function fromV(m, u, v, p0) {
 }
 const dirV = (m, d) => ({ u: m.u[1] * (d[m.u[0]] || 0), v: m.v[1] * (d[m.v[0]] || 0) });
 
-// ramène un point sur sa surface (et dans le caisson)
-function normP(s, p, M) {
+// ramène un point sur sa surface. Les symboles (prises, lumières…) restent dans
+// le caisson ; les annotations (texte, formes, flèches, cotes, zones) peuvent
+// sortir du dessin, dans les marges, jusqu'à FREE mm autour.
+const FREE = 4000;
+function normP(s, p, M, t) {
   const { L, W, H } = van();
-  const q = { x: clamp(num(p.x), 0, W), y: clamp(num(p.y), 0, H), z: clamp(num(p.z), 0, L) };
+  const f = t && !SYM[t] ? FREE : 0;
+  const q = { x: clamp(num(p.x), -f, W + f), y: clamp(num(p.y), -f, H + f), z: clamp(num(p.z), -f, L + f) };
   if (s === "floor") q.y = 0;
   else if (s === "ceiling") q.y = H;
   else if (s === "back") q.z = L;
   else if (s === "front") q.z = 0;
-  else if (s === "left") q.x = xL(q.y, M);
-  else if (s === "right") q.x = xR(q.y, M);
+  else if (s === "left") q.x = xL(clamp(q.y, 0, H), M);
+  else if (s === "right") q.x = xR(clamp(q.y, 0, H), M);
   return q;
 }
-const pos = (o, M) => normP(o.s, o, M);
-const pos2 = (o, M) => normP(o.s, { x: o.x2, y: o.y2, z: o.z2 }, M);
+const pos = (o, M) => normP(o.s, o, M, o.t);
+const pos2 = (o, M) => normP(o.s, { x: o.x2, y: o.y2, z: o.z2 }, M, o.t);
+
+// cadre d'une vue : le caisson + pad, agrandi pour les annotations posées en marge
+function contentBox(v, pad) {
+  const m = vm(v), M = mes();
+  const [pu, pv] = Array.isArray(pad) ? pad : [pad, pad];
+  let u0 = -pu, v0 = -pv, u1 = m.eu + pu, v1 = m.ev + pv;
+  const add = (a, b) => { u0 = Math.min(u0, a - 120); u1 = Math.max(u1, a + 120); v0 = Math.min(v0, b - 120); v1 = Math.max(v1, b + 120); };
+  objs().forEach(o => {
+    if (SYM[o.t] || !shown(o) || modeOf(v, o.s) !== "face") return;
+    const c = toV(m, pos(o, M));
+    if (TWO_PT.has(o.t)) { const b = toV(m, pos2(o, M)); add(c.u, c.v); add(b.u, b.v); return; }
+    let w = o.w || 0, h = o.h || 0;
+    if (o.t === "text") {
+      const fs = o.fs || 80, lines = String(o.text || "Texte").split("\n");
+      w = Math.max(...lines.map(l => l.length)) * fs * 0.55; h = lines.length * fs * 1.2;
+    }
+    add(c.u - w / 2, c.v - h / 2); add(c.u + w / 2, c.v + h / 2);
+  });
+  return { u0, v0, u1, v1, w: u1 - u0, h: v1 - v0 };
+}
 function setP(o, p) { o.x = rnd(p.x); o.y = rnd(p.y); o.z = rnd(p.z); }
 function setP2(o, p) { o.x2 = rnd(p.x); o.y2 = rnd(p.y); o.z2 = rnd(p.z); }
 const center = () => ({ x: van().W / 2, y: van().H / 2, z: van().L / 2 });
@@ -244,12 +269,14 @@ function dimLine(axis, a, b, at, label, col, fs, ext = null) {
 }
 
 // ------------------------------------------------------------------ dessin : le caisson
-function drawGrid(m, print) {
+function drawGrid(b, print) {
   if (!prefs.grid) return "";
   let s = `<g pointer-events="none">`;
   const c1 = print ? "#eeeae2" : "#ebe5d9", c2 = print ? "#ddd6c9" : "#d9d0bf";
-  for (let u = -300; u <= m.eu + 300; u += 100) s += line(u, -300, u, m.ev + 300, u % 500 === 0 ? c2 : c1, u % 500 === 0 ? 2.5 : 1.4);
-  for (let v = -300; v <= m.ev + 300; v += 100) s += line(-300, v, m.eu + 300, v, v % 500 === 0 ? c2 : c1, v % 500 === 0 ? 2.5 : 1.4);
+  const fl = x => Math.floor(x / 100) * 100, ce = x => Math.ceil(x / 100) * 100;
+  const u0 = fl(b.u0), u1 = ce(b.u1), v0 = fl(b.v0), v1 = ce(b.v1);
+  for (let u = u0; u <= u1; u += 100) s += line(u, v0, u, v1, u % 500 === 0 ? c2 : c1, u % 500 === 0 ? 2.5 : 1.4);
+  for (let v = v0; v <= v1; v += 100) s += line(u0, v, u1, v, v % 500 === 0 ? c2 : c1, v % 500 === 0 ? 2.5 : 1.4);
   return s + `</g>`;
 }
 
@@ -581,7 +608,8 @@ function drawLinks(at) {
 // Le dessin complet d'une vue, en mm réels. Sert à l'écran ET à l'export.
 function sheet(v, opt = {}) {
   const m = vm(v), M = mes();
-  let s = drawGrid(m, opt.print) + drawShell(v, m, M) + drawFurn(v) + drawVanDims(v, m, M);
+  const gb = contentBox(v, opt.print ? PAD_PRINT - 80 : PAD[0] + 2500);
+  let s = drawGrid(gb, opt.print) + drawShell(v, m, M) + drawFurn(v) + drawVanDims(v, m, M);
   const list = objs().filter(shown);
   const hs = opt.screen ? { s: opt.s } : null;
   const order = { zone: 0, rect: 1, circle: 1, line: 2, arrow: 2, text: 4, dim: 5 };
@@ -720,9 +748,9 @@ function curZoom() {
   const w = canvasEl.clientWidth || 800, h = canvasEl.clientHeight || 600;
   const bar = rootEl.querySelector("#pl-bar");
   const top = (bar ? bar.offsetHeight : 70) + 14, bottom = 34;
-  const m = vm();
-  const s = Math.max(0.01, Math.min((w - 20) / (m.eu + 2 * PAD), (h - top - bottom) / (m.ev + 2 * PAD)));
-  return { s, tx: (w - m.eu * s) / 2, ty: top + (h - top - bottom - m.ev * s) / 2, fit: s, auto: true };
+  const b = contentBox(view, w < 600 ? [450, 450] : PAD);   // téléphone : marge étroite
+  const s = Math.max(0.01, Math.min((w - 20) / b.w, (h - top - bottom) / b.h));
+  return { s, tx: (w - b.w * s) / 2 - b.u0 * s, ty: top + (h - top - bottom - b.h * s) / 2 - b.v0 * s, fit: s, auto: true };
 }
 function ensureZoom() {
   if (!zooms[view]) { const z = curZoom(); zooms[view] = { s: z.s, tx: z.tx, ty: z.ty, fit: z.fit }; }
@@ -913,11 +941,11 @@ function moveObj(o, orig, du, dv, snapIt) {
   const p0 = pos(orig, M), c0 = toV(m, p0);
   let t = { u: c0.u + du, v: c0.v + dv };
   if (snapIt) t = snapPoint(t, o.id);
-  const p = normP(orig.s, fromV(m, t.u, t.v, p0), M);
+  const p = normP(orig.s, fromV(m, t.u, t.v, p0), M, orig.t);
   setP(o, p);
   if (TWO_PT.has(o.t)) {
     const q0 = pos2(orig, M);
-    setP2(o, normP(orig.s, { x: q0.x + p.x - p0.x, y: q0.y + p.y - p0.y, z: q0.z + p.z - p0.z }, M));
+    setP2(o, normP(orig.s, { x: q0.x + p.x - p0.x, y: q0.y + p.y - p0.y, z: q0.z + p.z - p0.z }, M, orig.t));
   }
 }
 
@@ -931,7 +959,7 @@ function dragHandle(o, d, p) {
   } else if (d.which === "a" || d.which === "b") {
     const sp = snapPoint(p, o.id);
     const base = d.which === "a" ? pos(d.orig, M) : pos2(d.orig, M);
-    const q = normP(o.s, fromV(m, sp.u, sp.v, base), M);
+    const q = normP(o.s, fromV(m, sp.u, sp.v, base), M, o.t);
     d.which === "a" ? setP(o, q) : setP2(o, q);
   } else if (d.which === "off") {
     const g = dimGeom(o, m, M);
@@ -951,7 +979,7 @@ function nextLightNum() {
 }
 function newObj(t, s, p, extra = {}) {
   const o = { id: uid(), t, s, x: 0, y: 0, z: 0, w: 100, h: 100, label: "", text: "", g: null, color: null, note: "", ...extra };
-  setP(o, normP(s, p));
+  setP(o, normP(s, p, undefined, t));
   if (SYM[t]) { o.w = o.h = SYM[t].w; }
   if (LIGHTS.has(t)) { o.label = nextLightNum(); const g = P().groups.find(g => /éclair/i.test(g.name)); if (g) o.g = g.id; }
   if (["p230", "p12", "usb"].includes(t)) { const g = P().groups.find(g => /prise/i.test(g.name)); if (g) o.g = g.id; }
@@ -994,7 +1022,7 @@ function createFrom(d) {
     const bb = b && Math.hypot(b.u - a.u, b.v - a.v) > 20 ? b : { u: a.u + 500, v: a.v };
     const { s, p } = placeSurface(t, a);
     o = newObj(t, s, p, { w: 0, h: 0, axis: "auto", off: t === "dim" ? -120 : 0, fs: t === "dim" ? 60 : undefined });
-    const q = normP(s, fromV(m, bb.u, bb.v, p));
+    const q = normP(s, fromV(m, bb.u, bb.v, p), undefined, t);
     setP2(o, q);
   } else {
     let c = a, w = SHAPE[t].w, h = SHAPE[t].h;
@@ -1150,9 +1178,12 @@ function propsHTML(o, M) {
   const ax = AX[o.s];
   const ptRow = (lbl, pfx, pp) => ax.map(([k, l]) => `<div class="row"><label>${lbl ? lbl + " · " : ""}${esc(l)}</label>${nIn(pfx + k, pp[k])} mm</div>`).join("");
   const info = [];
-  if (o.s === "floor" || o.s === "ceiling") info.push(`à ${fmt(L - p.z)} mm des portes arrière`, `à ${fmt(W - p.x)} mm de la paroi droite`);
-  if (o.s === "left" || o.s === "right") info.push(`à ${fmt(L - p.z)} mm des portes arrière`);
-  if (o.s === "back" || o.s === "front") info.push(`à ${fmt(W - p.x)} mm de la paroi droite`);
+  const H = van().H;
+  const out = !isSym && (p.x < 0 || p.x > W || p.z < 0 || p.z > L || p.y < 0 || p.y > H);
+  if (out) info.push("dans la marge, hors du van");
+  else if (o.s === "floor" || o.s === "ceiling") info.push(`à ${fmt(L - p.z)} mm des portes arrière`, `à ${fmt(W - p.x)} mm de la paroi droite`);
+  else if (o.s === "left" || o.s === "right") info.push(`à ${fmt(L - p.z)} mm des portes arrière`);
+  else if (o.s === "back" || o.s === "front") info.push(`à ${fmt(W - p.x)} mm de la paroi droite`);
   if (isSym) info.push("cote au centre du symbole");
   let h = `<fieldset class="sel-props"><legend>${isSym ? `<svg viewBox="-12 -12 24 24" width="16" height="16" style="vertical-align:-3px">${sym(o.t, 0, 0, 9, colOf(o), 1.8)}</svg> ` : ""}${esc(TNAME(o.t))}</legend><div class="props" style="border:none;margin:0;padding:0">`;
   if (isSym) h += `<div class="row"><label>Symbole</label><select id="po-t">${Object.keys(SYM).map(t => `<option value="${t}" ${t === o.t ? "selected" : ""}>${esc(SYM[t].name)}</option>`).join("")}</select></div>`;
@@ -1303,8 +1334,8 @@ function bindSide(o) {
     const s = e.target.value, p = pos(o);
     // un objet qui passe du sol/plafond à une paroi garde sa place dans la longueur
     if ((o.s === "floor" || o.s === "ceiling") && s !== "floor" && s !== "ceiling") p.y = DEF_Y[o.t] || 1000;
-    o.s = s; setP(o, normP(s, p));
-    if (TWO_PT.has(o.t)) setP2(o, normP(s, { ...pos2(o), y: p.y }));
+    o.s = s; setP(o, normP(s, p, undefined, o.t));
+    if (TWO_PT.has(o.t)) setP2(o, normP(s, { ...pos2(o), y: p.y }, undefined, o.t));
     save("plans", lbl); renderSide();
     if (modeOf(view, s) === "hide" || (!SYM[o.t] && modeOf(view, s) !== "face")) setView(Object.keys(VIEWS).find(v => VIEWS[v].home === s));
     else draw();
@@ -1312,7 +1343,7 @@ function bindSide(o) {
   const bindPt = (pfx, getter, setter) => AX[o.s].forEach(([k]) => {
     const el = $(`#${pfx}${k}`);
     if (!el) return;
-    el.oninput = () => { if (el.value === "") return; const p = getter(); p[k] = +el.value; setter(normP(o.s, p)); live(); };
+    el.oninput = () => { if (el.value === "") return; const p = getter(); p[k] = +el.value; setter(normP(o.s, p, undefined, o.t)); live(); };
     el.onchange = () => renderSide();
   });
   bindPt("po-p", () => pos(o), p => setP(o, p));
@@ -1397,8 +1428,8 @@ function legendSVG(lay, x0, y0) {
 
 // compose une page (mm papier) : en-tête, dessin à l'échelle, légende
 function buildPage(v) {
-  const m = vm(v);
-  const cw = m.eu + 2 * PAD_PRINT, ch = m.ev + 2 * PAD_PRINT;
+  const bx0 = contentBox(v, PAD_PRINT);
+  const cw = bx0.w, ch = bx0.h;
   const oris = expo.ori === "auto" ? ["portrait", "landscape"] : [expo.ori];
   let best = null;
   oris.forEach(ori => {
@@ -1420,7 +1451,7 @@ function buildPage(v) {
     }
   }
   const { pw, ph, lay, aw, ah } = best;
-  const ox = MARGIN + (aw - cw / N) / 2 + PAD_PRINT / N, oy = MARGIN + HEAD + (ah - ch / N) / 2 + PAD_PRINT / N;
+  const ox = MARGIN + (aw - cw / N) / 2 - bx0.u0 / N, oy = MARGIN + HEAD + (ah - ch / N) / 2 - bx0.v0 / N;
   const date = new Date().toLocaleDateString("fr-FR");
   const bar = 1000 / N;
   const bx = pw - MARGIN - bar - 2, by = MARGIN + 13;
