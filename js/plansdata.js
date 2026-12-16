@@ -1,4 +1,4 @@
-// Données par défaut de l'onglet 📐 Plans : mesures « à mesurer » et premier plan
+// Données par défaut de l'onglet 📐 Plans : dimensions du van (modèle 3D) et premier plan
 // (le croquis éclairage + prises du 16/12/2026). Aucun import : store.js s'en sert
 // pour créer ou migrer l'état, plans.js pour l'éditeur.
 //
@@ -12,11 +12,39 @@ let _n = 0;
 const pid = () => "p" + Date.now().toString(36) + (_n++).toString(36) + Math.random().toString(36).slice(2, 5);
 const r10 = v => Math.round(v / 10) * 10;
 
-// Fenêtres posées par Van Life School (devis 202611-93) : 1 latérale gauche,
-// 2 sur les portes arrière. Taille connue, position à mesurer.
+// Fenêtres posées par Van Life School (devis 202611-93) : 1 latérale gauche et
+// 2 sur les portes arrière, 457 × 382 mm. Lanterneau 400 × 400 mm.
 export const WIN_W = 457, WIN_H = 382;
 
-// Mesures que Kélyan n'a pas encore prises : null = valeur par défaut, « à mesurer ».
+// Relevés sur le modèle 3D de la carrosserie (assets/crafter.glb), en mm, dans le
+// repère du modèle AVANT le décalage « shell » réglé dans Caisson & carrosserie :
+// hauteur du modèle = Y monde − shell.y, longueur = Z monde − shell.z.
+//  - door : panneau extérieur de la porte coulissante (bord avant, bord arrière, haut) ;
+//  - back : panneau extérieur des portes arrière (demi-largeur, haut) ;
+//  - prof : demi-largeur extérieure de la caisse selon la hauteur (médiane de
+//    5 coupes entre les passages de roues et la cloison). Sert au profil des parois.
+// L'ouverture réelle est plus petite que le panneau : le cadre recouvre ≈ 100 mm
+// de chaque côté de la porte coulissante et ≈ 60 mm autour des portes arrière.
+export const GLB = {
+  door: { front: 518, rear: -940, top: 2210, lap: 100, lapTop: 70 },
+  back: { halfW: 840, top: 2250, lap: 60 },
+  prof: [[620, 982], [920, 981], [1220, 980], [1320, 977], [1420, 964], [1520, 954], [1620, 946],
+    [1720, 935], [1820, 921], [1920, 908], [2020, 892], [2120, 874], [2220, 866], [2270, 851], [2320, 807]],
+};
+const SHELL0 = { y: -570, z: 1040 };   // = SHELL_DEFAULT de data.js, si le van n'a pas de shell
+
+function profAt(h) {
+  const P = GLB.prof;
+  if (h <= P[0][0]) return P[0][1];
+  for (let i = 1; i < P.length; i++) {
+    if (h <= P[i][0]) { const [h0, a] = P[i - 1], [h1, b] = P[i]; return a + (b - a) * (h - h0) / (h1 - h0); }
+  }
+  return P[P.length - 1][1];
+}
+
+// Réglages du plan : null = valeur automatique (data.js ou modèle 3D), un nombre =
+// valeur saisie par Kélyan. Les fenêtres : c (centre le long de la paroi) et y
+// (hauteur du centre) ; null = repris de l'aménagement du Van 3D s'il y en a un.
 export function emptyMesures() {
   return {
     doorZ: null, doorW: null, doorH: null,   // porte coulissante
@@ -26,37 +54,51 @@ export function emptyMesures() {
   };
 }
 
-// Valeurs de remplacement tant que rien n'est mesuré. Indicatives, jamais exactes.
+// Valeurs automatiques et leur source.
+export const MES_SRC = {
+  doorZ: "modèle 3D", doorW: "modèle 3D", doorH: "modèle 3D",
+  backW: "modèle 3D", backH: "modèle 3D",
+  wSol: "caisson (data.js)", w1m: "modèle 3D", wPlaf: "modèle 3D",
+};
 export function mesDefaults(van) {
   const { L, W, H } = van;
+  const sh = { ...SHELL0, ...(van.shell || {}) };
+  const D = GLB.door, B = GLB.back;
+  // porte : bord avant du panneau, compté depuis la cloison (Z = L/2 − z monde)
+  const pz0 = L / 2 - (D.front + sh.z), pz1 = L / 2 - (D.rear + sh.z);
+  const floor = -sh.y;                      // hauteur du plancher dans le modèle
+  const ref = profAt(floor + 300);          // paroi droite, bas de caisse
+  const wAt = y => r10(W - 2 * (ref - profAt(floor + y)));
   return {
-    doorZ: 75, doorW: 1250, doorH: Math.min(1500, H - 100),
-    backW: Math.min(1550, W - 120), backH: Math.min(1550, H - 60),
-    wSol: W, w1m: W, wPlaf: W,
-    winC: (s, i) => (s === "back" ? r10(W * [0.5, 0.27, 0.73][i % 3]) : r10(L * [0.5, 0.3, 0.7][i % 3])),
-    winY: Math.min(1150, H - WIN_H / 2 - 60),
+    doorZ: Math.max(0, r10(pz0 + D.lap)),
+    doorW: r10(pz1 - pz0 - 2 * D.lap),
+    doorH: Math.min(H, r10(D.top - floor - D.lapTop)),
+    backW: Math.min(W, r10(2 * (B.halfW - B.lap))),
+    backH: Math.min(H, r10(B.top - floor - B.lap)),
+    wSol: W, w1m: wAt(Math.min(1000, H - 1)), wPlaf: wAt(H),
   };
 }
 
-// Valeurs effectives + liste de ce qui reste « à mesurer ».
-export function resolveMes(van, M) {
+// Valeurs effectives. auto.win = fenêtres trouvées dans l'aménagement du Van 3D
+// ({s, c, y} par emplacement), auto.lant = lanterneaux. Une fenêtre sans indice
+// ni saisie n'est pas dessinée.
+export function resolveMes(van, M, auto = {}) {
   const d = mesDefaults(van);
-  const out = { unk: new Set() };
-  ["doorZ", "doorW", "doorH", "backW", "backH", "wSol", "w1m", "wPlaf"].forEach(k => {
+  const out = { set: new Set(), lant: auto.lant || [] };
+  Object.keys(MES_SRC).forEach(k => {
     const v = M[k];
-    if (v === null || v === undefined || v === "" || isNaN(+v)) { out[k] = d[k]; out.unk.add(k); }
-    else out[k] = +v;
+    if (v === null || v === undefined || v === "" || isNaN(+v)) out[k] = d[k];
+    else { out[k] = +v; out.set.add(k); }
   });
-  out.win = (M.win || []).map((w, i) => {
-    const unk = w.c === null || w.c === undefined || w.y === null || w.y === undefined;
-    if (unk) out.unk.add("win" + i);
-    return {
-      s: w.s || "left",
-      c: w.c === null || w.c === undefined ? d.winC(w.s, i) : +w.c,
-      y: w.y === null || w.y === undefined ? d.winY : +w.y,
-      w: WIN_W, h: WIN_H, unk,
-    };
+  const aw = auto.win || [];
+  out.slots = (M.win || []).map((w, i) => {
+    const a = aw[i] && aw[i].s === (w.s || "left") ? aw[i] : null;
+    const c = w.c !== null && w.c !== undefined ? +w.c : a ? a.c : null;
+    const y = w.y !== null && w.y !== undefined ? +w.y : a ? a.y : null;
+    if (c === null) return null;
+    return { s: w.s || "left", c, y: y === null ? Math.min(1150, van.H - WIN_H / 2 - 60) : y, w: WIN_W, h: WIN_H, src: w.c !== null && w.c !== undefined ? "saisie" : a.src };
   });
+  out.win = out.slots.filter(Boolean);
   return out;
 }
 

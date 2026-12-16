@@ -235,7 +235,7 @@ Choix faits pour que ça reste lisible :
 ### Meubles en grisé
 
 Le bouton 🪑 affiche ou masque les meubles de l'aménagement actif du Van 3D,
-en projection grise sur chaque vue (les panneaux du toit sont ignorés).
+en projection grise sur chaque vue (les objets du toit sont ignorés, les objets « Fenêtre » deviennent les fenêtres du plan).
 Dans les vues de paroi, seuls les meubles de la moitié du van côté paroi sont
 dessinés : sinon la cuisine de l'avant et le lit de l'arrière se
 superposeraient sur la même paroi.
@@ -266,17 +266,30 @@ au milieu éloigne la ligne de cote de l'objet.
 La légende (🗂 dans la barre, et en bas de chaque export) liste les symboles
 utilisés, les groupes et les commandes.
 
-### Mesures « à mesurer »
+### Dimensions du van
 
-Panneau **📏 Mesures du van** : porte coulissante (position depuis la
-cloison, largeur, hauteur), ouverture des portes arrière, position des
-3 fenêtres de 457 × 382 mm (1 latérale gauche et 2 sur les portes arrière,
-d'après le devis Van Life School), largeur intérieure au sol, à 1 m et au
-plafond.
+Rien n'est à mesurer à la main. Panneau **📏 Dimensions du van**, chaque valeur
+avec sa source :
 
-Tant qu'un champ est vide, le plan utilise une valeur indicative et l'écrit
-**« à mesurer »** (avec un « ? » sur les cotes). La légende de l'export les
-liste aussi. ↺ remet un champ en « à mesurer ».
+- **Caisson** (longueur, largeur au sol, hauteur, passages de roues) : le
+  Van 3D, « Caisson & carrosserie » (valeurs de départ dans `VAN`, data.js).
+- **Porte coulissante, portes arrière, profil des parois** : relevés sur le
+  modèle 3D de la carrosserie (`assets/crafter.glb`), recalés avec le décalage
+  réglé dans « Caisson & carrosserie ». Le modèle donne le panneau extérieur
+  des portes ; l'ouverture retire le recouvrement du cadre (≈ 100 mm de chaque
+  côté de la porte coulissante, ≈ 60 mm autour des portes arrière). Les largeurs
+  à 1 m et au plafond suivent la courbe de la caisse, calée sur la largeur au
+  sol. Les relevés sont dans `GLB` (js/plansdata.js).
+- **Fenêtres** 457 × 382 mm (devis Van Life School : 1 latérale à gauche, 2 sur
+  les portes arrière) : position le long de la paroi et hauteur reprises des
+  objets « Fenêtre » de l'aménagement actif. Sans objet « Fenêtre », la
+  fenêtre n'est pas dessinée (on peut la placer à la main dans le panneau).
+- **Lanterneau** : l'objet « Lanterneau » posé sur le toit dans l'aménagement
+  actif (400 × 400 mm), dessiné en vue de dessus et au plafond. Il se déplace
+  dans le Van 3D.
+
+Une valeur saisie dans le panneau remplace la valeur automatique (étiquette
+« modifiée ») ; ↺ revient à l'automatique.
 
 ### Export
 

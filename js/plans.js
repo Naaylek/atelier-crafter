@@ -11,7 +11,7 @@ import { esc } from "./planning.js";
 import { makeResizable } from "./ui.js";
 import { zoomStep } from "./diagram.js";
 import { itemAABB } from "./van3d.js";
-import { resolveMes, mesDefaults, WIN_W, WIN_H } from "./plansdata.js";
+import { resolveMes, mesDefaults, MES_SRC, WIN_W, WIN_H } from "./plansdata.js";
 
 // ------------------------------------------------------------------ catalogue
 const INK = "#2b2620";
@@ -84,7 +84,36 @@ const P = () => state.plans;
 const objs = () => P().objects;
 const byId = id => objs().find(o => o.id === id);
 const van = () => state.van;
-const mes = () => resolveMes(van(), P().mesures);
+const mes = () => resolveMes(van(), P().mesures, layoutAuto());
+
+// Indices tirés de l'aménagement actif du Van 3D : fenêtres (position le long de
+// la paroi et hauteur) et lanterneau(x) posés sur le toit.
+const isWin = it => /fen[eê]tre/i.test(it.name || "") && it.place !== "roof";
+function activeLayout() {
+  return state.layouts && (state.layouts[state.activeLayout] || state.layouts[0]);
+}
+function layoutAuto() {
+  const lay = activeLayout(), out = { win: [], lant: [] };
+  if (!lay || !Array.isArray(lay.items)) return out;
+  const { L, W } = van();
+  const lat = [], back = [];
+  lay.items.forEach(it => {
+    const n = it.name || "";
+    let bb;
+    try { bb = itemAABB(it); } catch (e) { return; }
+    const X = W / 2 + (bb.minX + bb.maxX) / 2, Z = L / 2 - (bb.minZ + bb.maxZ) / 2, Y = (bb.minY + bb.maxY) / 2;
+    if (it.place === "roof" && /lanterneau|maxx/i.test(n)) {
+      out.lant.push({ x: Math.round(X / 10) * 10, z: Math.round(Z / 10) * 10, w: rnd(bb.maxX - bb.minX), l: rnd(bb.maxZ - bb.minZ), name: n });
+    } else if (isWin(it)) {
+      if (L - Z < Math.min(X, W - X)) back.push({ c: X, y: Y }); else lat.push({ c: Z, y: Y });
+    }
+  });
+  const r10 = v => Math.round(v / 10) * 10, src = "aménagement du Van 3D";
+  // devis Van Life School : 1 fenêtre latérale, côté gauche ; 2 sur les portes arrière
+  if (lat[0]) out.win[0] = { s: "left", c: r10(lat[0].c), y: r10(lat[0].y), src };
+  back.sort((a, b) => a.c - b.c).slice(0, 2).forEach((w, i) => { out.win[i + 1] = { s: "back", c: r10(w.c), y: r10(w.y), src }; });
+  return out;
+}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rnd = v => Math.round(v);
 const num = v => (isFinite(+v) ? +v : 0);
@@ -92,7 +121,7 @@ const natural = (a, b) => String(a).localeCompare(String(b), "fr", { numeric: tr
 
 // ------------------------------------------------------------------ géométrie
 // Profil des parois : elles rentrent vers le haut. Largeur intérieure au sol,
-// à 1 m et au plafond (mesures « à mesurer » tant que non saisies).
+// à 1 m et au plafond (relevées sur le modèle 3D, modifiables dans le panneau).
 function widthAt(y, M = mes()) {
   const H = van().H, y1 = Math.min(1000, H - 1);
   if (y <= y1) return M.wSol + (M.w1m - M.wSol) * (y / y1);
@@ -242,14 +271,20 @@ function drawShell(v, m, M) {
     // porte coulissante : paroi droite = côté gauche de l'écran
     const d0 = L - M.doorZ - M.doorW, d1 = L - M.doorZ;
     s += line(0, d0, 0, d1, green, 22, `stroke-linecap="butt"`);
-    s += txt(-60, (d0 + d1) / 2, "porte coulissante" + (["doorZ", "doorW"].some(k => M.unk.has(k)) ? " (à mesurer)" : ""), 50, green, { rot: -90 });
+    s += txt(-60, (d0 + d1) / 2, "porte coulissante", 50, green, { rot: -90 });
     // portes arrière : en haut
     s += line(W / 2 - M.backW / 2, 0, W / 2 + M.backW / 2, 0, green, 22);
-    s += txt(W / 2, -50, "portes arrière" + (M.unk.has("backW") ? " (à mesurer)" : ""), 50, green);
+    s += txt(W / 2, -50, "portes arrière", 50, green);
     // fenêtres
     M.win.forEach((w, i) => {
       if (w.s === "back") s += line(W - w.c - w.w / 2, 0, W - w.c + w.w / 2, 0, blue, 34);
       else { const u = w.s === "left" ? W : 0; s += line(u, L - w.c - w.w / 2, u, L - w.c + w.w / 2, blue, 34); }
+    });
+    // lanterneau(x) : découpe dans le toit
+    M.lant.forEach(t => {
+      const amber = "#b07d12";
+      s += `<rect x="${f1(W - t.x - t.w / 2)}" y="${f1(L - t.z - t.l / 2)}" width="${t.w}" height="${t.l}" fill="${amber}" fill-opacity=".07" stroke="${amber}" stroke-width="6" stroke-dasharray="26 16"/>`;
+      s += txt(W - t.x, L - t.z + t.l / 2 + 60, `lanterneau ${t.w} × ${t.l}`, 40, amber);
     });
     s += lab(W / 2, L + 260, "AVANT · cloison cabine");
     s += lab(W / 2, -260, "ARRIÈRE · portes");
@@ -261,14 +296,14 @@ function drawShell(v, m, M) {
     const ua = toV(m, { x: 0, y: 0, z: za }).u, ub = toV(m, { x: 0, y: 0, z: zb }).u;
     s += `<rect x="${Math.min(ua, ub)}" y="${H - archH}" width="${archL}" height="${archH}" fill="${arch}" stroke="${wall}" stroke-width="4"/>`;
     if (v === "right") {
-      const u0 = M.doorZ, unk = ["doorZ", "doorW", "doorH"].some(k => M.unk.has(k));
+      const u0 = M.doorZ;
       s += `<rect x="${u0}" y="${H - M.doorH}" width="${M.doorW}" height="${M.doorH}" fill="${green}" fill-opacity=".06" stroke="${green}" stroke-width="6" stroke-dasharray="40 22"/>`;
-      s += txt(u0 + M.doorW / 2, H - M.doorH + 90, `porte coulissante ${M.doorW} × ${M.doorH}` + (unk ? "\n(à mesurer)" : ""), 50, green);
+      s += txt(u0 + M.doorW / 2, H - M.doorH + 90, `porte coulissante ${M.doorW} × ${M.doorH}`, 50, green);
     }
     M.win.filter(w => w.s === v).forEach(w => {
       const c = toV(m, { x: 0, y: w.y, z: w.c });
       s += `<rect x="${c.u - w.w / 2}" y="${c.v - w.h / 2}" width="${w.w}" height="${w.h}" fill="${blue}" fill-opacity=".10" stroke="${blue}" stroke-width="6"/>`;
-      s += txt(c.u, c.v, `fenêtre ${WIN_W} × ${WIN_H}` + (w.unk ? "\n(position à mesurer)" : ""), 40, blue);
+      s += txt(c.u, c.v, `fenêtre ${WIN_W} × ${WIN_H}`, 40, blue);
     });
     const frontU = v === "left" ? L : 0, rearU = L - frontU;
     s += lab(frontU + (v === "left" ? 1 : -1) * 120, H / 2, "AVANT", v === "left" ? 90 : -90);
@@ -284,14 +319,14 @@ function drawShell(v, m, M) {
     s += `<rect x="0" y="${H - archH}" width="${archW}" height="${archH}" fill="${arch}" stroke="${wall}" stroke-width="4"/>`;
     s += `<rect x="${W - archW}" y="${H - archH}" width="${archW}" height="${archH}" fill="${arch}" stroke="${wall}" stroke-width="4"/>`;
     if (v === "back") {
-      const unk = M.unk.has("backW") || M.unk.has("backH");
       s += `<rect x="${W / 2 - M.backW / 2}" y="${H - M.backH}" width="${M.backW}" height="${M.backH}" fill="none" stroke="${green}" stroke-width="6" stroke-dasharray="40 22"/>`;
       s += line(W / 2, H - M.backH, W / 2, H, green, 4, `stroke-dasharray="20 14"`);
-      s += txt(W / 2, H - M.backH + 80, `ouverture portes arrière ${M.backW} × ${M.backH}` + (unk ? " (à mesurer)" : ""), 45, green);
+      // libellé à mi-hauteur, sous les fenêtres : le haut de l'ouverture porte les lumières du plafond
+      s += txt(W / 2, H - Math.min(M.backH - 150, 780), `ouverture portes arrière ${M.backW} × ${M.backH}`, 45, green);
       M.win.filter(w => w.s === "back").forEach(w => {
         const c = toV(m, { x: w.c, y: w.y, z: L });
         s += `<rect x="${c.u - w.w / 2}" y="${c.v - w.h / 2}" width="${w.w}" height="${w.h}" fill="${blue}" fill-opacity=".10" stroke="${blue}" stroke-width="6"/>`;
-        s += txt(c.u, c.v, `fenêtre\n${WIN_W} × ${WIN_H}` + (w.unk ? "\n(à mesurer)" : ""), 38, blue);
+        s += txt(c.u, c.v, `fenêtre\n${WIN_W} × ${WIN_H}`, 38, blue);
       });
     }
     const gU = toV(m, { x: 0, y: 0, z: 0 }).u;
@@ -306,7 +341,6 @@ function drawVanDims(v, m, M) {
   if (!prefs.dims) return "";
   const { L, W, H, rearToArch, archL } = van();
   const col = "#7a7064", fs = 55;
-  const u = M.unk;
   let s = `<g pointer-events="none">`;
   if (v === "top" || v === "ceiling") {
     s += dimLine("h", 0, W, -150, `${fmt(W)}`, col, fs);
@@ -315,9 +349,9 @@ function drawVanDims(v, m, M) {
     s += dimLine("v", 0, rearToArch, W + 90, `${fmt(rearToArch)}`, "#4d94cc", 45);
     s += dimLine("v", rearToArch, rearToArch + archL, W + 90, `roue ${fmt(archL)}`, "#4d94cc", 45);
     // porte coulissante depuis la cloison (côté passager, à gauche)
-    const d1 = L - M.doorZ, d0 = d1 - M.doorW, q = (u.has("doorZ") || u.has("doorW")) ? " ?" : "";
-    s += dimLine("v", d1, L, -160, `${fmt(M.doorZ)}${q}`, "#2e7d32", 45);
-    s += dimLine("v", d0, d1, -160, `${fmt(M.doorW)}${q}`, "#2e7d32", 45);
+    const d1 = L - M.doorZ, d0 = d1 - M.doorW;
+    s += dimLine("v", d1, L, -160, `${fmt(M.doorZ)}`, "#2e7d32", 45);
+    s += dimLine("v", d0, d1, -160, `${fmt(M.doorW)}`, "#2e7d32", 45);
   } else if (v === "left" || v === "right") {
     s += dimLine("h", 0, L, H + 330, `${fmt(L)}`, col, fs);
     const za = L - rearToArch - archL;
@@ -327,9 +361,8 @@ function drawVanDims(v, m, M) {
     const hu = v === "left" ? -160 : L + 160;
     s += dimLine("v", 0, H, hu, `${fmt(H)}`, col, fs);
     if (v === "right") {
-      const q = ["doorZ", "doorW"].some(k => u.has(k)) ? " ?" : "";
-      s += dimLine("h", 0, M.doorZ, -150, `${fmt(M.doorZ)}${q}`, "#2e7d32", 45);
-      s += dimLine("h", M.doorZ, M.doorZ + M.doorW, -150, `${fmt(M.doorW)}${q}`, "#2e7d32", 45);
+      s += dimLine("h", 0, M.doorZ, -150, `${fmt(M.doorZ)}`, "#2e7d32", 45);
+      s += dimLine("h", M.doorZ, M.doorZ + M.doorW, -150, `${fmt(M.doorW)}`, "#2e7d32", 45);
     }
   } else {
     s += dimLine("v", 0, H, W + 300, `${fmt(H)}`, col, fs);
@@ -338,7 +371,7 @@ function drawVanDims(v, m, M) {
       const a = toV(m, { x: xL(y, M), y, z: 0 }).u, b = toV(m, { x: xR(y, M), y, z: 0 }).u;
       // sous le dessin (sol, 1 m) et au-dessus (plafond) : rien ne barre la paroi
       const vv = i === 0 ? H + 170 : i === 2 ? -150 : H + 320;
-      s += dimLine("h", Math.min(a, b), Math.max(a, b), vv, `${fmt(M[k])} ${lbl}${u.has(k) ? " (à mesurer)" : ""}`, u.has(k) ? "#b5651d" : col, 45);
+      s += dimLine("h", Math.min(a, b), Math.max(a, b), vv, `${fmt(M[k])} ${lbl}`, col, 45);
     });
   }
   return s + `</g>`;
@@ -346,12 +379,12 @@ function drawVanDims(v, m, M) {
 
 // ------------------------------------------------------------------ dessin : meubles en grisé
 function furnBoxes(v) {
-  const lay = state.layouts && (state.layouts[state.activeLayout] || state.layouts[0]);
+  const lay = activeLayout();
   if (!lay) return [];
   const { L, W, H } = van();
   const out = [];
   lay.items.forEach(it => {
-    if (it.place === "roof") return;
+    if (it.place === "roof" || isWin(it)) return;
     let bb;
     try { bb = itemAABB(it); } catch (e) { return; }
     const X0 = W / 2 + bb.minX, X1 = W / 2 + bb.maxX, Z0 = L / 2 - bb.maxZ, Z1 = L / 2 - bb.minZ;
@@ -580,13 +613,7 @@ function legendData(views) {
     lights: lightsOf(sw).map(l => (l.t === "hold" ? "soute " : "") + (l.label || "?")).sort(natural),
     note: sw.note || "",
   }));
-  const todo = [];
-  const U = M.unk;
-  if (["doorZ", "doorW", "doorH"].some(k => U.has(k))) todo.push("porte coulissante");
-  if (U.has("backW") || U.has("backH")) todo.push("ouverture des portes arrière");
-  if (M.win.some(w => w.unk)) todo.push("position des 3 fenêtres");
-  if (["wSol", "w1m", "wPlaf"].some(k => U.has(k))) todo.push("largeur intérieure (sol, 1 m, plafond)");
-  return { syms, groups, zones, cmds, todo, note: P().note || "" };
+  return { syms, groups, zones, cmds, note: P().note || "" };
 }
 
 function legendHTML(views) {
@@ -596,7 +623,6 @@ function legendHTML(views) {
   h += d.syms.map(x => `<div class="pl-leg-i">${ic(x.t)} ${esc(SYM[x.t].name)} <span class="muted">×${x.n}</span></div>`).join("");
   if (d.groups.length) h += `<div class="pl-leg-s">Groupes</div>` + d.groups.map(g => `<div class="pl-leg-i"><span class="pl-sw" style="background:${g.color}"></span>${esc(g.name)}</div>`).join("");
   if (d.cmds.length) h += `<div class="pl-leg-s">Commandes</div>` + d.cmds.map(c => `<div class="pl-leg-i"><span class="pl-sw" style="background:${c.color}"></span>Inter ${esc(c.label)} → ${c.lights.length ? "lumières " + esc(c.lights.join(", ")) : "<em>aucune lumière</em>"}</div>`).join("");
-  if (d.todo.length) h += `<div class="pl-leg-s warn">À mesurer : ${esc(d.todo.join(", "))}</div>`;
   return h;
 }
 
@@ -1162,18 +1188,28 @@ const MES_FIELDS = [
 ];
 function mesHTML(M) {
   const raw = P().mesures, d = mesDefaults(van());
-  const badge = unk => unk ? `<span class="pl-unk">à mesurer</span>` : `<span class="pl-ok">✓</span>`;
-  const n = M.unk.size;
-  return `<fieldset><legend>📏 Mesures du van ${n ? `<span class="pl-unk">${n} à mesurer</span>` : ""}</legend>
-    <p class="muted" style="font-size:11px;margin-bottom:6px">Le caisson (longueur, largeur, hauteur, passages de roues) vient du Van 3D, « Caisson & carrosserie ».
-    Tant qu'une valeur n'est pas saisie, une valeur indicative est utilisée et le plan l'affiche « à mesurer ».</p>
-    <div class="props" style="border:none;margin:0;padding:0">
-    ${MES_FIELDS.map(([k, l]) => `<div class="row"><label>${esc(l)}</label>${nIn("pm-" + k, raw[k], `placeholder="${d[k]}" data-mk="${k}" step="5"`)} mm ${badge(M.unk.has(k))}
-      ${raw[k] !== null && raw[k] !== undefined ? `<button class="btn small secondary" data-m0="${k}" title="Revenir à « à mesurer »">↺</button>` : ""}</div>`).join("")}
-    ${M.win.map((w, i) => `<div class="row pl-win"><label>Fenêtre ${i + 1} (${WIN_W} × ${WIN_H})</label>
+  const tag = (set, src) => set ? `<span class="pl-unk" title="Valeur saisie ici">modifiée</span>` : `<span class="pl-ax" title="Valeur automatique">${esc(src)}</span>`;
+  const reset = (on, attr) => on ? `<button class="btn small secondary" ${attr} title="Revenir à la valeur automatique">↺</button>` : "";
+  const given = v => v !== null && v !== undefined;
+  const wins = (raw.win || []).map((w, i) => {
+    const r = M.slots[i], set = given(w.c) || given(w.y);
+    return `<div class="row pl-win"><label>Fenêtre ${i + 1} (${WIN_W} × ${WIN_H}) ${r ? tag(set, r.src) : `<span class="pl-ax">pas d'indice : non dessinée</span>`}</label>
       <select data-ws="${i}">${[["left", "paroi G"], ["right", "paroi D"], ["back", "fond"]].map(([k, l]) => `<option value="${k}" ${w.s === k ? "selected" : ""}>${l}</option>`).join("")}</select>
-      <span class="pl-ax">${w.s === "back" ? "centre depuis paroi G" : "centre depuis cloison"}</span>${nIn("pw-c" + i, raw.win[i] && raw.win[i].c, `placeholder="${w.c}" data-wc="${i}" step="5"`)}
-      <span class="pl-ax">hauteur du centre</span>${nIn("pw-y" + i, raw.win[i] && raw.win[i].y, `placeholder="${w.y}" data-wy="${i}" step="5"`)} ${badge(w.unk)}</div>`).join("")}
+      <span class="pl-ax">${w.s === "back" ? "centre depuis paroi G" : "centre depuis cloison"}</span>${nIn("pw-c" + i, w.c, `placeholder="${r ? r.c : ""}" data-wc="${i}" step="5"`)}
+      <span class="pl-ax">hauteur du centre</span>${nIn("pw-y" + i, w.y, `placeholder="${r ? r.y : ""}" data-wy="${i}" step="5"`)} ${reset(set, `data-w0="${i}"`)}</div>`;
+  }).join("");
+  const lant = M.lant.length
+    ? M.lant.map(t => `<div class="row"><label>${esc(t.name || "Lanterneau")} ${t.w} × ${t.l}</label><span class="pl-ax">centre à ${fmt(t.x)} de la paroi G et ${fmt(t.z)} de la cloison (aménagement du Van 3D)</span></div>`).join("")
+    : `<div class="row"><span class="pl-ax">Aucun lanterneau dans l'aménagement actif du Van 3D.</span></div>`;
+  return `<fieldset><legend>📏 Dimensions du van</legend>
+    <p class="muted" style="font-size:11px;margin-bottom:6px">Le caisson (longueur, largeur, hauteur, passages de roues) vient du Van 3D, « Caisson & carrosserie ».
+    Les ouvertures et le profil des parois sont relevés sur le modèle 3D de la carrosserie ; fenêtres et lanterneau viennent de l'aménagement actif.
+    Une valeur saisie ici remplace la valeur automatique (↺ pour y revenir).</p>
+    <div class="props" style="border:none;margin:0;padding:0">
+    ${MES_FIELDS.map(([k, l]) => `<div class="row"><label>${esc(l)}</label>${nIn("pm-" + k, raw[k], `placeholder="${d[k]}" data-mk="${k}" step="5"`)} mm ${tag(M.set.has(k), MES_SRC[k])}
+      ${reset(M.set.has(k), `data-m0="${k}"`)}</div>`).join("")}
+    ${wins}
+    ${lant}
     </div></fieldset>`;
 }
 
@@ -1214,13 +1250,14 @@ function bindSide(o) {
   $$("[data-mk]").forEach(inp => inp.onchange = () => {
     const k = inp.dataset.mk;
     P().mesures[k] = inp.value === "" ? null : rnd(+inp.value);
-    save("plans", "Plan : mesure du van"); renderSide(); draw();
+    save("plans", "Plan : dimension du van"); renderSide(); draw();
   });
-  $$("[data-m0]").forEach(b => b.onclick = () => { P().mesures[b.dataset.m0] = null; save("plans", "Plan : mesure remise à mesurer"); renderSide(); draw(); });
+  $$("[data-m0]").forEach(b => b.onclick = () => { P().mesures[b.dataset.m0] = null; save("plans", "Plan : dimension automatique"); renderSide(); draw(); });
   const win = i => { const W = P().mesures.win; while (W.length <= i) W.push({ s: "left", c: null, y: null }); return W[i]; };
   $$("[data-ws]").forEach(sel => sel.onchange = () => { const w = win(+sel.dataset.ws); w.s = sel.value; w.c = null; save("plans", "Plan : fenêtre"); renderSide(); draw(); });
   $$("[data-wc]").forEach(inp => inp.onchange = () => { win(+inp.dataset.wc).c = inp.value === "" ? null : rnd(+inp.value); save("plans", "Plan : fenêtre"); renderSide(); draw(); });
   $$("[data-wy]").forEach(inp => inp.onchange = () => { win(+inp.dataset.wy).y = inp.value === "" ? null : rnd(+inp.value); save("plans", "Plan : fenêtre"); renderSide(); draw(); });
+  $$("[data-w0]").forEach(b => b.onclick = () => { const w = win(+b.dataset.w0); w.c = null; w.y = null; save("plans", "Plan : fenêtre automatique"); renderSide(); draw(); });
 
   // export
   $("#px-fmt").onchange = e => { expo.fmt = e.target.value; saveExpo(); };
@@ -1311,7 +1348,6 @@ function legendLayout(views, width) {
   const wrap = (s, n) => { const out = []; let cur = ""; s.split(" ").forEach(w => { if ((cur + " " + w).trim().length > n) { out.push(cur.trim()); cur = w; } else cur += " " + w; }); if (cur.trim()) out.push(cur.trim()); return out; };
   const nChar = Math.floor(width / 1.38);
   const notes = [];
-  if (d.todo.length) wrap("À mesurer (valeurs indicatives sur ce plan) : " + d.todo.join(", ") + ".", nChar).forEach(t => notes.push({ t, warn: true }));
   if (d.note) wrap(d.note, nChar).forEach(t => notes.push({ t }));
   const rows = Math.ceil(cells.length / per);
   const cmdLines = lines.map(l => ({ ...l, parts: wrap(l.text, nChar - 6) }));
