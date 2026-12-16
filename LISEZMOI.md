@@ -143,6 +143,177 @@ dans `js/secret.js` par la sortie. Demande-moi, c'est immédiat.
   détection de chevauchements, cotes atelier (distance aux parois),
   vues Dessus/Gauche/Droite/Arrière/Avant, export PNG.
   Tes 2 idées vanspace3D sont pré-importées (approximatives — à ajuster).
+- **📐 Plans** : plans cotés au millimètre pour l'éclairage et les prises, à
+  remettre à Van Life School. Détails dans la section « 📐 Plans » plus bas.
+
+## 📐 Plans
+
+Des plans cotés au millimètre, sur le van à ses dimensions exactes, pour
+préparer avec Van Life School l'éclairage et les prises. L'onglet est
+indépendant de l'onglet Électricité : il ne touche ni au schéma, ni au « Plan
+van », ni au bilan, ni au budget.
+
+### Les 6 vues
+
+Boutons en haut du plan : **Dessus**, **Côté gauche**, **Côté droit**,
+**Arrière**, **Avant**, **Plafond**. Chaque vue dessine le contour du caisson à
+l'échelle, avec une grille (traits fins tous les 100 mm, plus marqués tous les
+500 mm) et les cotes du caisson.
+
+Les dimensions viennent du Van 3D (panneau « Caisson & carrosserie ») : si tu y
+changes la longueur ou les passages de roues, les plans suivent.
+
+Le sens de chaque vue :
+
+- **Dessus** : avant (cabine) en bas, comme sur le croquis. La paroi droite
+  (côté passager, porte coulissante) est donc à gauche de l'écran.
+- **Côté gauche / Côté droit / Arrière / Avant** : la paroi vue **de
+  l'intérieur du van**, comme quand on est devant pour poser un interrupteur.
+  Côté gauche : cabine à droite. Côté droit : cabine à gauche.
+- **Plafond** : dessiné dans le même sens que la vue de dessus (avant en bas),
+  pour qu'on puisse superposer les deux sans se retourner la tête. C'est la
+  convention des plans de plafond en bâtiment.
+
+### Poser des objets
+
+Barre d'outils sous les vues :
+
+- les symboles de la légende : **lumière** (cercle barré d'une croix),
+  **lumière de soute** (la même avec un S), **prise 230 V** (deux trous),
+  **prise 12 V allume-cigare** (un rond), **USB A/C** (deux traits),
+  **interrupteur** (un i) ;
+- des formes : **cercle**, **rectangle**, **trait**, **flèche** ;
+- du **texte** ;
+- des **zones** nommées et colorées (« Eau », « Élec ») ;
+- des **cotes**.
+
+Choisis l'outil, puis clique sur le plan (ou glisse pour une forme, une zone
+ou une cote). On revient tout seul à la sélection ✋ après chaque pose.
+
+Une fois posé, un objet se **déplace à la souris** (ou aux flèches : 10 mm,
+⇧ = 100 mm), se **règle au mm** dans le panneau de gauche, se **duplique** (D)
+et se **supprime** (⌫). Il a un numéro ou une étiquette libre, une note, un
+groupe et une couleur. Les lumières se numérotent toutes seules à la pose.
+
+Les positions du panneau sont celles du **centre** du symbole : distance à la
+cloison cabine, distance à la paroi gauche, hauteur depuis le plancher. Le
+panneau rappelle aussi la distance aux portes arrière et à la paroi droite.
+
+### Comment les vues sont liées
+
+Chaque objet a une **position 3D** et une **surface de rattachement** : sol,
+plafond, paroi gauche, paroi droite, fond (portes arrière) ou cloison cabine.
+On la change dans le panneau (« Posé sur »).
+
+- Dans la vue qui voit sa surface **de face**, il est dessiné en plein.
+- Dans les vues qui voient sa surface **de profil**, il apparaît en repère :
+  un petit trait sur la paroi et le symbole juste à côté, vers l'intérieur.
+  En vue de dessus, ce repère porte aussi la hauteur (« h 300 »).
+- Dans la vue où sa surface est **dans le dos** (la paroi d'en face), il
+  n'apparaît pas.
+
+Une prise posée à 300 mm du sol sur la paroi droite se voit donc en plein dans
+« Côté droit », en repère dans Dessus, Arrière, Avant et Plafond, et pas du
+tout dans « Côté gauche ».
+
+Choix faits pour que ça reste lisible :
+
+- **La vue de dessus montre aussi le plafond** en plein (c'est ce que fait le
+  croquis : les plafonniers sont dessinés sur le plan du sol). La vue
+  Plafond, elle, ne montre que le plafond et cache le sol.
+- **Les formes, textes, zones et cotes** ne s'affichent que dans la vue qui
+  voit leur surface de face : une cote vue de profil ne voudrait rien dire.
+- **En vue de dessus**, une prise, un USB ou un interrupteur s'accroche tout
+  seul à la **paroi la plus proche** du clic, à une hauteur d'usage (300 mm
+  pour les prises, 1 100 mm pour les interrupteurs, 400 mm pour une lumière de
+  soute) ; une lumière va au plafond. Dans une vue de paroi, tout se pose sur
+  cette paroi.
+- **Les parois rentrent vers le haut** : un objet posé sur une paroi latérale
+  suit le profil (largeur au sol, à 1 m et au plafond). Les hauteurs restent
+  mesurées à la verticale depuis le plancher.
+
+### Meubles en grisé
+
+Le bouton 🪑 affiche ou masque les meubles de l'aménagement actif du Van 3D,
+en projection grise sur chaque vue (les panneaux du toit sont ignorés).
+Dans les vues de paroi, seuls les meubles de la moitié du van côté paroi sont
+dessinés : sinon la cuisine de l'avant et le lit de l'arrière se
+superposeraient sur la même paroi.
+
+### Aimant et cotes
+
+🧲 (activé par défaut) : en déplaçant un objet ou en traçant une cote, le point
+s'aimante aux parois, aux passages de roues, aux portes et fenêtres, et au
+centre ou aux bords des autres objets (lignes vertes). Ailleurs, il tombe sur
+la grille de 10 mm.
+
+Une cote affiche la distance en mm. Sens **auto** (horizontal ou vertical
+selon le geste), ou forcé : horizontale, verticale, alignée. La petite poignée
+au milieu éloigne la ligne de cote de l'objet.
+
+### Groupes et commandes
+
+- **Groupes & catégories** : crée-les, nomme-les, colore-les (pastille ronde).
+  👁 masque un groupe entier, à l'écran comme à l'export. Supprimer un groupe
+  garde ses objets.
+- **Commandes** : sélectionne un interrupteur, puis coche les lumières qu'il
+  allume, ou « 🔗 Choisir les lumières sur le plan » et clique-les (re-clic pour
+  retirer, clic sur le fond pour finir). L'interrupteur a sa couleur de
+  commande : un pointillé de cette couleur le relie à ses lumières, qui
+  prennent un anneau de la même couleur. Son repère se calcule tout seul
+  (« 1+2 ») tant que tu n'en tapes pas un autre.
+
+La légende (🗂 dans la barre, et en bas de chaque export) liste les symboles
+utilisés, les groupes et les commandes.
+
+### Mesures « à mesurer »
+
+Panneau **📏 Mesures du van** : porte coulissante (position depuis la
+cloison, largeur, hauteur), ouverture des portes arrière, position des
+3 fenêtres de 457 × 382 mm (1 latérale gauche et 2 sur les portes arrière,
+d'après le devis Van Life School), largeur intérieure au sol, à 1 m et au
+plafond.
+
+Tant qu'un champ est vide, le plan utilise une valeur indicative et l'écrit
+**« à mesurer »** (avec un « ? » sur les cotes). La légende de l'export les
+liste aussi. ↺ remet un champ en « à mesurer ».
+
+### Export
+
+Panneau **🖨 Export** : papier A4 ou A3, orientation auto, portrait ou paysage,
+échelle 1:10 à 1:50 (ou ajustée à la page). **📄 PDF** : la vue affichée ou
+les 6 vues (6 pages). **🖼 PNG** : la vue affichée.
+
+Chaque page a un en-tête (titre, vue, échelle, date), une barre « 0 – 1 m »
+pour vérifier l'échelle, et la légende en bas. Si la vue ne tient pas à
+l'échelle demandée, l'appli prend la suivante qui tient et le signale.
+
+Pour imprimer à l'échelle, imprime le PDF **à 100 % (« taille réelle »)**,
+jamais « ajuster à la page ». Au 1:20 sur A4, toutes les vues tiennent.
+
+Le PDF est écrit par l'appli elle-même (une image à 200 dpi par page, à la
+taille exacte du papier) : pas de bibliothèque externe, ça marche hors ligne.
+
+### Le premier plan : le croquis du 16/12/2026
+
+Une sauvegarde qui n'a pas encore de plans reçoit automatiquement le croquis
+« éclairage & prises », redessiné : plafonniers 1 à 4, lumières de soute 5 et 6
+aux coins arrière, interrupteurs 1+2, 3+4 et 5+6 (avec la note « allumage à
+l'ouverture ? »), prises 230 V sur les côtés, groupe USB + 12 V + 230 V à
+l'avant, USB près du lit, zones Eau (côté passager) et Élec (avant, côté
+conducteur).
+
+Les positions sont lues en proportion sur le croquis, qui n'est pas à
+l'échelle, puis arrondies à 10 mm : elles sont **approximatives**. Les hauteurs
+n'existent pas sur un croquis vu de dessus : ce sont des hauteurs d'usage,
+notées « à valider » dans la note de chaque objet.
+
+### Stockage
+
+Les plans vivent dans l'état de l'appli (`state.plans`) : sauvegarde locale,
+synchro chiffrée, export / import JSON, ↩️ ↪️ et historique 🕘. Le choix de la
+vue, du zoom, des boutons 🪑 🧲 📐 # 🗂 et des réglages d'export sont des
+préférences de l'appareil, hors annulation.
 
 ## ⚡ Comment l'électricité est calculée
 
