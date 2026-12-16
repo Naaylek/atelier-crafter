@@ -74,7 +74,7 @@ let view = VIEWS[localStorage.getItem("ac-plans-view")] ? localStorage.getItem("
 let tool = "select", selId = null, linkFor = null;
 let drag = null, guides = [], preview = null;
 const zooms = {};
-const prefs = Object.assign({ furn: true, snap: true, dims: true, grid: true, legend: false },
+const prefs = Object.assign({ furn: true, snap: true, dims: true, grid: true, legend: false, hts: false },
   JSON.parse(localStorage.getItem("ac-plans-prefs") || "{}"));
 const savePrefs = () => localStorage.setItem("ac-plans-prefs", JSON.stringify(prefs));
 const expo = Object.assign({ fmt: "A4", ori: "auto", scale: "20", pages: "view" },
@@ -486,7 +486,7 @@ function drawSymbol(o, a, v, sel) {
     if (lab) s += txt(a.u - a.r * 0.75, a.v + a.r + fs * 0.95, lab, fs, lcol, { anchor: "end", bold: true });
   } else {
     // de profil : étiquette (et hauteur, en vue de dessus) au-delà du symbole, vers l'intérieur
-    const hgt = v === "top" || v === "ceiling" ? `h ${fmt(pos(o).y)}` : "";
+    const hgt = prefs.hts && (v === "top" || v === "ceiling") ? `h ${fmt(pos(o).y)}` : "";
     const fh = fs * 0.62;
     if (Math.abs(a.nu) > Math.abs(a.nv)) {
       const anchor = a.nu > 0 ? "start" : "end", u = a.u + Math.sign(a.nu) * (a.r + 12);
@@ -707,7 +707,8 @@ function toolButtons() {
   return TOOL_LIST.map(([t, e, tip]) => `<button data-tool="${t}" title="${esc(tip)}">${e || ic(t)}</button>`).join("") +
     `<span class="pl-sep"></span>` +
     [["furn", "🪑", "Meubles du Van 3D en grisé"], ["snap", "🧲", "Aimant : grille de 10 mm, parois et objets"],
-      ["dims", "📐", "Cotes du caisson"], ["grid", "#", "Grille en mm (100 / 500 mm)"], ["legend", "🗂", "Légende"],
+      ["dims", "📐", "Cotes du caisson"], ["hts", "h", "Hauteurs (« h 300 ») à côté des symboles posés sur une paroi, en vue de dessus et au plafond"],
+      ["grid", "#", "Grille en mm (100 / 500 mm)"], ["legend", "🗂", "Légende"],
       ["fit", "⤢", "Recadrer la vue"]]
       .map(([k, e, tip]) => `<button data-pref="${k}" title="${esc(tip)}">${e}</button>`).join("");
 }

@@ -208,7 +208,9 @@ On la change dans le panneau (« Posé sur »).
 - Dans la vue qui voit sa surface **de face**, il est dessiné en plein.
 - Dans les vues qui voient sa surface **de profil**, il apparaît en repère :
   un petit trait sur la paroi et le symbole juste à côté, vers l'intérieur.
-  En vue de dessus, ce repère porte aussi la hauteur (« h 300 »).
+  En vue de dessus et au plafond, le bouton **h** de la barre ajoute la
+  hauteur à côté du repère (« h 300 ») ; masquée par défaut, la position en
+  plan suffit à Van Life School pour tirer assez de câble.
 - Dans la vue où sa surface est **dans le dos** (la paroi d'en face), il
   n'apparaît pas.
 
@@ -340,7 +342,7 @@ notées « à valider » dans la note de chaque objet.
 
 Les plans vivent dans l'état de l'appli (`state.plans`) : sauvegarde locale,
 synchro chiffrée, export / import JSON, ↩️ ↪️ et historique 🕘. Le choix de la
-vue, du zoom, des boutons 🪑 🧲 📐 # 🗂 et des réglages d'export sont des
+vue, du zoom, des boutons 🪑 🧲 📐 h # 🗂 et des réglages d'export sont des
 préférences de l'appareil, hors annulation.
 
 ## ⚡ Comment l'électricité est calculée
