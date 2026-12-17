@@ -1,6 +1,9 @@
 // Onglet Van 3D : éditeur d'aménagement drag & drop (style vanspace3D)
 // Unités scène = millimètres. Origine = centre du plancher du caisson.
-// x = largeur (droite +), y = hauteur, z = longueur (+ vers la cabine).
+// x = largeur, y = hauteur, z = longueur (+ vers la cabine).
+// Repère direct : en regardant vers la cabine, x+ est à GAUCHE (côté conducteur)
+// et x− à DROITE (côté passager, porte coulissante), comme sur le modèle 3D
+// de la carrosserie (Crafter conduite à gauche).
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
@@ -27,7 +30,7 @@ const SHAPES = { box: "Rectangulaire", rounded: "Coins arrondis", cyl: "Cylindre
 // faces masquables par forme — l'ordre suit les groupes de matériaux de three.js
 const FACE_DEFS = {
   box: [
-    { k: "px", label: "Droite" }, { k: "nx", label: "Gauche" },
+    { k: "px", label: "Gauche" }, { k: "nx", label: "Droite" },
     { k: "py", label: "Dessus" }, { k: "ny", label: "Dessous" },
     { k: "pz", label: "Avant" }, { k: "nz", label: "Arrière" },
   ],
@@ -314,8 +317,8 @@ function buildVan() {
     m.rotation.y = ry;
     vanGroup.add(m);
   };
-  mkWall(L, H, -W / 2, H / 2, 0, Math.PI / 2);   // gauche
-  mkWall(L, H, W / 2, H / 2, 0, -Math.PI / 2);   // droite
+  mkWall(L, H, -W / 2, H / 2, 0, Math.PI / 2);   // droite (passager, porte coulissante)
+  mkWall(L, H, W / 2, H / 2, 0, -Math.PI / 2);   // gauche (conducteur)
   mkWall(W, H, 0, H / 2, -L / 2, 0);             // arrière (portes)
   mkWall(W, H, 0, H / 2, L / 2, Math.PI);        // cloison cabine
 
@@ -336,13 +339,13 @@ function buildVan() {
     vanGroup.add(arch);
   });
 
-  // marquage porte coulissante (côté droit, vers l'avant)
+  // marquage porte coulissante (côté droit = x−, vers l'avant)
   const doorMark = new THREE.Mesh(
     new THREE.PlaneGeometry(1250, H - 200),
     new THREE.MeshBasicMaterial({ color: 0x4c9a52, transparent: true, opacity: 0.12, side: THREE.DoubleSide })
   );
-  doorMark.rotation.y = -Math.PI / 2;
-  doorMark.position.set(W / 2 - 4, (H - 200) / 2 + 50, L / 2 - 700);
+  doorMark.rotation.y = Math.PI / 2;
+  doorMark.position.set(-W / 2 + 4, (H - 200) / 2 + 50, L / 2 - 700);
   doorMark.raycast = () => {};
   vanGroup.add(doorMark);
 
@@ -851,8 +854,9 @@ function setView(v, root) {
   if (tc) tc.camera = camOrtho;
   const c = camOrtho;
   if (v === "top") { c.position.set(0, 8000, 0); c.up.set(0, 0, -1); c.lookAt(0, 0, 0); }
-  if (v === "left") { c.position.set(-8000, H / 2, 0); c.up.set(0, 1, 0); c.lookAt(0, H / 2, 0); }
-  if (v === "right") { c.position.set(8000, H / 2, 0); c.up.set(0, 1, 0); c.lookAt(0, H / 2, 0); }
+  // flanc gauche = x+, flanc droit = x− (vus de l'extérieur)
+  if (v === "left") { c.position.set(8000, H / 2, 0); c.up.set(0, 1, 0); c.lookAt(0, H / 2, 0); }
+  if (v === "right") { c.position.set(-8000, H / 2, 0); c.up.set(0, 1, 0); c.lookAt(0, H / 2, 0); }
   if (v === "back") { c.position.set(0, H / 2, -8000); c.up.set(0, 1, 0); c.lookAt(0, H / 2, 0); }
   if (v === "front") { c.position.set(0, H / 2, 8000); c.up.set(0, 1, 0); c.lookAt(0, H / 2, 0); }
   c.updateProjectionMatrix();
@@ -1141,7 +1145,8 @@ function propsHTML(it) {
     ${(it.shape || "box") === "rounded" ? `rayon <input type="number" id="i-radius" value="${it.radius || 60}" step="10" min="10" style="width:55px">` : ""}</div>
     <div class="row"><label>Repères atelier</label><span class="muted" style="font-size:11px">
       bord arrière à ${fmt(bb.minZ + L / 2)} mm des portes<br>
-      bord gauche à ${fmt(bb.minX + W / 2)} mm de la paroi G</span></div>
+      bord droit à ${fmt(bb.minX + W / 2)} mm de la paroi droite (porte)<br>
+      bord gauche à ${fmt(W / 2 - bb.maxX)} mm de la paroi gauche</span></div>
     ${warns.length ? `<div class="warn-list">⚠️ ${warns.map(esc).join("<br>⚠️ ")}</div>` : ""}
     <div class="row">
       <button class="btn small" id="i-dup">⧉ Dupliquer</button>

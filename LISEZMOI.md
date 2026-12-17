@@ -141,7 +141,11 @@ dans `js/secret.js` par la sortie. Demande-moi, c'est immédiat.
   passages de roues, 48,5 cm derrière les roues) + carrosserie 3D réelle en
   transparence. Drag & drop des meubles, redimensionnement, rotation,
   détection de chevauchements, cotes atelier (distance aux parois),
-  vues Dessus/Gauche/Droite/Arrière/Avant, export PNG.
+  vues Dessus/Gauche/Droite/Arrière/Avant, export PNG. Gauche et droite sont
+  celles du vrai fourgon (conduite à gauche) : **gauche = conducteur**,
+  **droite = passager, porte coulissante** (marquage vert), comme sur la
+  carrosserie 3D. En vue Dessus, cabine en bas, la droite du van est donc à
+  gauche de l'écran.
   Tes 2 idées vanspace3D sont pré-importées (approximatives — à ajuster).
 - **📐 Plans** : plans cotés au millimètre pour l'éclairage et les prises, à
   remettre à Van Life School. Détails dans la section « 📐 Plans » plus bas.

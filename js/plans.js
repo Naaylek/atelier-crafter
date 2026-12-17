@@ -105,7 +105,7 @@ function layoutAuto() {
     const n = it.name || "";
     let bb;
     try { bb = itemAABB(it); } catch (e) { return; }
-    const X = W / 2 + (bb.minX + bb.maxX) / 2, Z = L / 2 - (bb.minZ + bb.maxZ) / 2, Y = (bb.minY + bb.maxY) / 2;
+    const X = W / 2 - (bb.minX + bb.maxX) / 2, Z = L / 2 - (bb.minZ + bb.maxZ) / 2, Y = (bb.minY + bb.maxY) / 2;
     if (it.place === "roof" && /lanterneau|maxx/i.test(n)) {
       out.lant.push({ x: Math.round(X / 10) * 10, z: Math.round(Z / 10) * 10, w: rnd(bb.maxX - bb.minX), l: rnd(bb.maxZ - bb.minZ), name: n });
     } else if (isWin(it)) {
@@ -417,7 +417,8 @@ function furnBoxes(v) {
     if (it.place === "roof" || isWin(it)) return;
     let bb;
     try { bb = itemAABB(it); } catch (e) { return; }
-    const X0 = W / 2 + bb.minX, X1 = W / 2 + bb.maxX, Z0 = L / 2 - bb.maxZ, Z1 = L / 2 - bb.minZ;
+    // Van 3D : x+ = gauche ; plans : X depuis la paroi gauche
+    const X0 = W / 2 - bb.maxX, X1 = W / 2 - bb.minX, Z0 = L / 2 - bb.maxZ, Z1 = L / 2 - bb.minZ;
     if (bb.minY >= H) return;
     const cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2;
     // vues de paroi : seulement la moitié du van côté paroi regardée (sinon tout se superpose)
