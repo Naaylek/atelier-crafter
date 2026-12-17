@@ -456,11 +456,16 @@ function layoutSyms(v, m, M) {
     if (!SYM[o.t] || !shown(o)) return;
     const mode = modeOf(v, o.s);
     if (mode === "hide") return;
-    const p = pos(o, M), c = toV(m, p), r = (o.w || SYM[o.t].w) / 2;
+    let p = pos(o, M);
+    // vue de dessus / plafond : le contour dessiné est celui du sol. Une paroi
+    // latérale rentre vers le haut, mais un symbole posé dessus se dessine collé
+    // au trait de la paroi, quelle que soit sa hauteur (sinon il paraît décollé).
+    if ((v === "top" || v === "ceiling") && (o.s === "left" || o.s === "right")) p = { ...p, x: o.s === "left" ? 0 : van().W };
+    const c = toV(m, p), r = (o.w || SYM[o.t].w) / 2;
     if (mode === "face") { at[o.id] = { u: c.u, v: c.v, r, mode, wall: c }; return; }
     const n = dirV(m, NORMAL[o.s]), k = Math.hypot(n.u, n.v) || 1;
     const nu = n.u / k, nv = n.v / k, rr = r * 0.85;
-    at[o.id] = { u: c.u + nu * (rr + 32), v: c.v + nv * (rr + 32), r: rr, mode, wall: c, nu, nv };
+    at[o.id] = { u: c.u + nu * (rr + 18), v: c.v + nv * (rr + 18), r: rr, mode, wall: c, nu, nv };
   });
   return at;
 }

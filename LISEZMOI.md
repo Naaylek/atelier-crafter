@@ -208,6 +208,9 @@ On la change dans le panneau (« Posé sur »).
 - Dans la vue qui voit sa surface **de face**, il est dessiné en plein.
 - Dans les vues qui voient sa surface **de profil**, il apparaît en repère :
   un petit trait sur la paroi et le symbole juste à côté, vers l'intérieur.
+  En vue de dessus et au plafond, ce trait est toujours collé au contour de
+  la paroi, même pour un interrupteur à 1,10 m alors que la paroi rentre en
+  montant : c'est un plan, la hauteur se lit avec le bouton **h**.
   En vue de dessus et au plafond, le bouton **h** de la barre ajoute la
   hauteur à côté du repère (« h 300 ») ; masquée par défaut, la position en
   plan suffit à Van Life School pour tirer assez de câble.
